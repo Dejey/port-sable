@@ -1,0 +1,29 @@
+import {V3} from './gfx.js';
+import {ground,pushOut,mtype} from './world.js';
+import {g,rnd,cl,hyp,emit} from './g.js';
+const CN=[[0,1],[0,2],[1,3],[0,3],[1,2],[2,3],[4,2],[4,3],[4,0],[4,1],[5,4],[5,2],[5,3],[2,6],[6,8],[3,7],[7,9],[0,10],[10,12],[1,11],[11,13]],MIN=[[10,11,.13],[12,13,.10],[6,7,.26],[8,9,.08],[2,8,.24],[3,9,.24],[0,12,.40],[1,13,.40],[5,0,.50],[5,1,.50],[5,10,.32],[5,11,.32],[10,2,.30],[11,3,.30]],RD=[.11,.11,.10,.10,.07,.11,.05,.05,.05,.05,.07,.07,.06,.06],MS=[1.6,1.6,1.4,1.4,1,1.1,.6,.6,.45,.45,.9,.9,.6,.6];
+export const rags=[];const a=V3(),b=V3(),c=V3(),t={x:0,z:0};
+export function ragdoll(ac,v,o={}){
+  if(ac.rag){for(let i=0;i<14;i++){ac.rag.q[i].x-=v.x*.016;ac.rag.q[i].y-=v.y*.016;ac.rag.q[i].z-=v.z*.016}ac.rag.zz=false;ac.rag.still=0;return ac.rag}
+  ac.write();const P=ac.toRag();ac.tilt=null;ac.setBase(null);ac.bw=0;ac.ikL=ac.ikR=null;const L=CN.map(([i,j])=>P[i].distanceTo(P[j]));const h=1/60,Q=o.pp?P.map((p,i)=>p.clone().addScaledVector(V3().subVectors(p,o.pp[i]),-h/Math.max(o.dt||h,.004))):P.map((p,i)=>{const k=1+(o.top?(p.y-P[0].y)*o.top:0);return V3(p.x-(v.x*k+rnd(-.25,.25))*h,p.y-(v.y+rnd(-.2,.2))*h,p.z-(v.z*k+rnd(-.25,.25))*h)});if(o.i!==undefined&&o.f){Q[o.i].x-=o.f.x*h;Q[o.i].y-=o.f.y*h;Q[o.i].z-=o.f.z*h}
+  const r=ac.rag={h:o.h||null,p:P,q:Q,L,ac,t:0,sd:rnd(6),still:0,zz:false,fresh:true,sc:ac.sc};rags.push(r);return r}
+export function unrag(ac){const i=rags.indexOf(ac.rag);if(i>=0)rags.splice(i,1);ac.rag=null}
+let ac_=0;
+export function stepRags(dt){ac_=Math.min(ac_+dt,.05);const h=1/60;while(ac_>=h){ac_-=h;for(const r of rags)if(!r.zz)step(r,h)}}
+const mt=V3(),ms=V3(),mf=V3(),mu=V3();
+function pull(r,i,x,y,z,k,h){const p=r.p[i],q=r.q[i],m=k*h*h;q.x-=(x-p.x)*m;q.y-=(y-p.y)*m;q.z-=(z-p.z)*m}
+function muscle(r,h){const P=r.p,O=r.q;mt.addVectors(P[2],P[3]).multiplyScalar(.5);ms.subVectors(P[2],P[3]).normalize();mu.addVectors(P[0],P[1]).multiplyScalar(.5);const hy=mu.y-ground(mu.x,mu.z,mu.y+.3,.3);mu.subVectors(mt,mu).normalize();mf.crossVectors(ms,mu).normalize();const vx=(mt.x-(O[2].x+O[3].x)/2)*60,vz=(mt.z-(O[2].z+O[3].z)/2)*60,v=hyp(vx,vz),air=!r.gr;if(air&&r.t<2.4){const w=Math.sin(r.t*11+r.sd),k=v>.5?1/v:0;for(let s=0;s<2;s++){const g_=s?-1:1,x=mt.x+ms.x*.30*g_+vx*k*.40+mf.x*.15,y=mt.y-.30+(s?w:-w)*.12,z=mt.z+ms.z*.30*g_+vz*k*.40+mf.z*.15;pull(r,8+s,x,y,z,95,h);const kn=10+s,f=.16+(s?w:-w)*.13;pull(r,kn,P[s].x+mf.x*f-mu.x*.38,P[s].y+mf.y*f-mu.y*.38,P[s].z+mf.z*f-mu.z*.38,60,h)}}
+  else if(r.gr&&hy<.5){const T=r.t<1.6;for(let s=0;s<2;s++){const g_=s?-1:1;if(T)pull(r,8+s,P[5].x+ms.x*.13*g_+mf.x*.08,P[5].y+.10,P[5].z+ms.z*.13*g_+mf.z*.08,34,h);else pull(r,8+s,mt.x+ms.x*.26*g_+mf.x*.12,mt.y-.05,mt.z+ms.z*.26*g_+mf.z*.12,24,h);const f=T?.26:.2+.08*Math.sin(r.t*5+s*2+r.sd);pull(r,10+s,P[s].x+mf.x*f-mu.x*.30,P[s].y+mf.y*f-mu.y*.30,P[s].z+mf.z*f-mu.z*.30,20,h)}}}
+function step(r,h){
+  const P=r.p,O=r.q,S=r.sc;r.t+=h;let mv=0;const near=[];for(const k of g.cars){if(k.gone||k.g.dist>120)continue;const x=k.p.x-P[0].x,z=k.p.z-P[0].z;if(x*x+z*z<(k.r+1.6)**2)near.push(k)}
+  const wet=mtype(P[0].x,P[0].z)===0&&P[0].y<.1&&ground(P[0].x,P[0].z,P[0].y+1)<-.5;
+  if(r.h&&!r.h.dead&&r.t<4.5)muscle(r,h);
+  for(let i=0;i<14;i++){const p=P[i],q=O[i],dm=r.gr?.90:.992;let vx=(p.x-q.x)*dm,vy=(p.y-q.y)*(wet?.9:.996),vz=(p.z-q.z)*dm;const m=hyp(vx,vy,vz);if(m>.75){const k=.75/m;vx*=k;vy*=k;vz*=k}q.copy(p);p.x+=vx;p.y+=vy-(wet&&p.y<0?-.6:9.81)*h*h*1.05;p.z+=vz;mv=Math.max(mv,m)}
+  const pin=r.pin;for(let it=0;it<7;it++){if(pin)for(const[i,v]of pin)P[i].copy(v);for(let k=0;k<CN.length;k++){const[i,j]=CN[k],A=P[i],B=P[j],dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,l=hyp(dx,dy,dz)||1e-5,e=(l-r.L[k])/l,wa=MS[j]/(MS[i]+MS[j]),wb=1-wa;A.x+=dx*e*wa;A.y+=dy*e*wa;A.z+=dz*e*wa;B.x-=dx*e*wb;B.y-=dy*e*wb;B.z-=dz*e*wb}
+    if(it%2===0){for(const[i,j,m]of MIN){const A=P[i],B=P[j],dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,l=hyp(dx,dy,dz)||1e-5,M=m*S;if(l<M){const e=(l-M)/l*.4;A.x+=dx*e;A.y+=dy*e;A.z+=dz*e;B.x-=dx*e;B.y-=dy*e;B.z-=dz*e}}
+      a.subVectors(P[0],P[1]);b.addVectors(P[2],P[3]).sub(P[0]).sub(P[1]);c.crossVectors(a,b).normalize();for(const[h_,k_,f_]of[[0,10,12],[1,11,13]]){const kx=P[k_].x-(P[h_].x+P[f_].x)/2,ky=P[k_].y-(P[h_].y+P[f_].y)/2,kz=P[k_].z-(P[h_].z+P[f_].z)/2,d=kx*c.x+ky*c.y+kz*c.z;if(d<.02){const e=(.02-d)*.35;P[k_].addScaledVector(c,e);P[f_].addScaledVector(c,-e*.5);P[h_].addScaledVector(c,-e*.3)}}}
+    let gr=0;for(let i=0;i<14;i++){const p=P[i],R=RD[i];if(it===0||it===6){const gy=ground(p.x,p.z,p.y+.55,.25);p._g=gy}if(p.y<p._g+R){const d=p._g+R-p.y;p.y+=d;const q=O[i],f=.32;q.x+=(p.x-q.x)*f;q.z+=(p.z-q.z)*f;if(it===0&&i===5&&p.y-q.y<-.10&&!r.hd){r.hd=1;emit('thud',{x:p.x,y:p.y,z:p.z})}gr++}}r.gr=gr>4;
+    if(it===3){for(const i of[0,1,2,3,5,12,13]){const p=P[i];t.x=p.x;t.z=p.z;pushOut(t,RD[i],p.y-.05,p.y+.05,false);p.x=t.x;p.z=t.z}for(const k of near){const s=Math.sin(k.yaw),q=Math.cos(k.yaw),H=k.m.H*.92;for(let i=0;i<14;i++){const p=P[i],dx=p.x-k.p.x,dz=p.z-k.p.z,u=dx*q-dz*s,v=dx*s+dz*q,y=p.y-k.y,R=RD[i];if(Math.abs(u)<k.hw+R&&v>k.z0-R&&v<k.z1+R&&y>-.1&&y<H+R){const hood=v>k.z1*.42||v<k.z0*.6?k.m.H*.62:H;if(y>hood-.34){p.y+=Math.min(hood+R-y,.2);O[i].x+=(p.x-O[i].x-k.v.x*h)*.12;O[i].z+=(p.z-O[i].z-k.v.z*h)*.12;continue}if(y<.22&&k.nw)continue;const L=[[k.hw+R-u,1,0],[u+k.hw+R,-1,0],[k.z1+R-v,0,1],[v-k.z0+R,0,-1]].sort((x,y)=>x[0]-y[0])[0],nx=L[1]*q+L[2]*s,nz=-L[1]*s+L[2]*q;p.x+=nx*L[0]*.8;p.z+=nz*L[0]*.8;const cv=k.v.x*nx+k.v.z*nz;if(cv>1){O[i].x=p.x-(k.v.x*.7+nx*cv*.3)*h;O[i].z=p.z-(k.v.z*.7+nz*cv*.3)*h}}}}}}
+  if(wet&&r.t>.4)r.wet=1;if(mv<.0055)r.still+=h;else r.still=Math.max(0,r.still-h*.5);if(r.still>.7&&!near.some(k=>k.spd>1)&&!wet){r.zz=true;r.fresh=false}else r.fresh=true}
+export const ragVel=(r,o=V3())=>o.set((r.p[0].x-r.q[0].x)*60,(r.p[0].y-r.q[0].y)*60,(r.p[0].z-r.q[0].z)*60);
+export function shove(r,i,f){const q=r.q[i];q.x-=f.x/60;q.y-=f.y/60;q.z-=f.z/60;r.zz=false;r.still=0}
