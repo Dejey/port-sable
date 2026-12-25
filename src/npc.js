@@ -30,7 +30,7 @@ export class Ped extends Human{
   tick(dt){
     const a=this.a,p=a.pos;if(this.tkE&&g.t>this.tkE&&!this.conv){this.tkE=0;a.talk=null}
     if(this.rolT>0){this.rolT-=dt;if(this.ri)rollIn(this,dt);if(this.rolT<=0&&this.rolA){const s=a.takeSnap(a.yaw);s.T=.24;this.rolA.die=1;this.rolA=null}}
-    if(this.ent){if(a.rag||this.dead)this.ent=null;else{board(this,dt);return}}shutDoor(this,dt);if(!this.base(dt)){this.wasDown=1;return}
+    if(this.ent){if(a.rag||this.dead){this.ent=null;a.mo=null}else{board(this,dt);return}}shutDoor(this,dt);if(!this.base(dt)){this.wasDown=1;return}
     if(this.wasDown){this.wasDown=0;if(this.hp<34)a.limp=1;a.ftk=null;this.a.gun=this.w!=='fist'?this.a.gun:null;if(!this.h||this.st==='sit'||this.st==='idle')attach(this,p.x,p.z);const f=this.onUp;this.onUp=null;f?f():this.pan>0||this.scared?flee(this,this.thr||g.pl,rnd(8,16)):(this.st='walk',this.wp=[],attach(this,p.x,p.z)||wander(this))}
     if(this.swim){const q=this.shore||(this.shore=shoreDir(this));this.walk(dt,q[0]*1.4,q[1]*1.4);return}
     this.tS-=dt;if(this.tS<0){this.tS=a.dist>45?rnd(.5,.9):rnd(.16,.28);sense(this)}
@@ -130,6 +130,7 @@ export function initNpc(){initNav();mkItem('cup',k=>{const c='#ffffff',w=Math.ro
   on('items',()=>{for(const h of humans){const a=h.a;if(!h.it||!a.vis||a.rag||h.car||a.dist>42||!a.ov)continue;const w=a.ov==='bag'||a.ov==='cup'||a.ov==='phone'||a.ov==='text'||a.ov==='film';if(!w||a.wr<.3)continue;const T=h.tl_||(h.tl_=h.tint?new THREE.Color(h.tint):null);drawItem(h.it,a.itemMat(mm,h.it),a.dist,T?T.r:1,T?T.g:1,T?T.b:1)}});
   on('bail',e=>{const a=e.a,h=a.h instanceof Ped?a.h:new Ped(a,a.pos.x,a.pos.z,a.yaw,a.pos.y+.6);h.ent=null;h.wasDown=0;h.ck=null;if(e.mode==='thrown'){h.mycar=e.car;h.st='walk';h.brave=Math.random();h.onUp=()=>{a.limp=1;if(N.ck&&!e.car.gone&&!e.car.fire&&!e.car.dead)N.ck(h,e.car,e.i);else flee(h,{x:e.car.p.x,z:e.car.p.z},10)};return}h.mycar=e.car;h.born=g.t;h.brave=Math.random();attach(h,a.pos.x,a.pos.z,20);h.st='walk';const P=g.pl;if(e.mode==='jacked'){h.thr=P;h.saw=P;h.onUp=()=>{const r=h.brave;if(P.armed||r<.42)flee(h,P,rnd(8,16));else if(r>.8&&!h.fem)fight(h,P);else{h.tg=P;h.mad=rnd(4,8);h.st='yell'}}}else if(e.mode==='fight')fight(h,P);else if(e.mode==='yell'){h.tg=P;h.mad=rnd(5,9);h.st='yell'}else flee(h,e.car.fire?{x:e.car.p.x,z:e.car.p.z}:P,rnd(9,16))});
   on('shot',e=>{if(!e.h)return;const l=e.w==='pistol'?52:70;if(g.t<(on.sT||0))return;on.sT=g.t+.22;alarm(e.x,e.z,l,2,e.h);scareDrivers(e.x,e.z,42)});
+  on('ignite',e=>{alarm(e.x,e.z,48,1,null);alarm(e.x,e.z,15,2,null)});
   on('boom',e=>{alarm(e.x,e.z,120,2,e.src);scareDrivers(e.x,e.z,75)});
   on('die',e=>{const h=e.h,x=h.x,z=h.z;h.dT0=g.t;alarm(x,z,e.kind==='car'?14:22,2,e.src);alarm(x,z,45,1,e.src)});
   on('carped',e=>{const p=e.h.a.pos;if(e.v>5)alarm(p.x,p.z,26,1,e.src)});

@@ -6,3 +6,4 @@ export const d2=(a,b)=>{const x=a.x-b.x,z=a.z-b.z;return x*x+z*z},dist=(a,b)=>Ma
 export const chance=p=>Math.random()<p;export const hash=n=>{n=Math.imul(n^n>>>15,0x2c1b3c6d);n=Math.imul(n^n>>>12,0x297a2d39);return((n^n>>>15)>>>0)/4294967296};
 const tm=[];export const after=(s,f,tag)=>{const o={t:g.t+s,f,tag};tm.push(o);return o},clearTag=t=>{for(let i=tm.length-1;i>=0;i--)if(tm[i].tag===t)tm.splice(i,1)};export const runTimers=()=>{for(let i=tm.length-1;i>=0;i--)if(tm[i].t<=g.t){const o=tm.splice(i,1)[0];o.f()}};
 export const UP=V3(0,1,0);
+export const HOOK={};

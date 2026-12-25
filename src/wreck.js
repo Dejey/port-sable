@@ -3,10 +3,10 @@ import {V3,Q,cam} from './gfx.js';
 import {ground,G0,mtype} from './world.js';
 import {zone,wheelOff} from './crush.js';
 import {shed,lit,sweep} from './debris.js';
-import {part,decal,glass,spark} from './fx.js';
+import {part,decal,glass,spark,flame,flash} from './fx.js';
 import {drawItem} from './props.js';
 import {unseat} from './cars.js';
-import {g,on,emit,cl,lerp,smo,rnd,hyp,PI,chance,damp,pick,wrap} from './g.js';
+import {g,on,emit,after,cl,lerp,smo,rnd,hyp,PI,chance,damp,pick,wrap} from './g.js';
 const WK=new Set(),t1=V3(),t2=V3(),t3=V3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),mm=new THREE.Matrix4(),sc=V3(),UY=V3(0,1,0);
 const fresh=()=>({hA:0,hV:0,hL:1,hR:0,hT:0,tA:0,tV:0,tL:1,tR:0,fb:0,fT:0,rb:0,rT:0,lb:0,dL:[1,1],dV:[0,0],dS:[0,0],gl:0,bag:0,steam:0,cool:0,oil:0,oT:0,due:0,dv:0,d0:0,e:null,z:null,mx:0,v0:[0,0],ax:0,az:0,lv:[0,0]});
 export const wrk=c=>c.wr||(c.wr=fresh());
@@ -26,9 +26,14 @@ function riders(c,w,dv,fr,side){const P=g.pl,bag=w.bag&&fr;for(let i=0;i<c.seat.
     if(s.ko>1)continue;if(dv>18&&fr&&chance(.30)){const h=throwOut(c,i,w.v0);if(h)h.hurt(rnd(30,110),{kind:'crash',src:w.src});continue}
     if(sev>12&&chance(cl((sev-10)/11,0,.96))){s.ko=sev>19&&chance(.55)?2:1;s.koS=pick([-1,1])*rnd(.05,.24);s.shut=1;s.free1=0;s.talk=null;s.mood=0;if(i===0){c.koT=g.t+rnd(16,45);c.hstk=fr&&!bag&&chance(.6)?g.t+rnd(8,40):0}for(let k=0;k<(sev>17?5:2);k++)s.wound(rnd(-.08,.08),rnd(1.52,1.68),rnd(.04,.11),rnd(.02,.05))}else{s.mood=-.9;s.pain=1;s.stun=g.t+rnd(1.2,3.4)+dv*.08}}}
 function rollGlass(c,w,dv){const r=Math.max(...c.rf);if(r>.06||dv>4.5){for(let i=0;i<6;i++)if(chance(cl(dv*.07+r*2.2,0,.85)))pane(c,i,dv)}if(dv>5)for(const k of[6,7])if(!gone(c,k)&&chance(.4))shed(c,k,{v:t3.set(rnd(-1,1),rnd(1,2),rnd(-1,1))})}
+export function ignite(c,T,fz){if(c.fire||c.dead||c.gone||c.sink>0||c.p.y<-.3)return false;c.fire=.01;c.fT=T;c.fz=fz??c.z1-.7;const p=c.loc(0,c.m.H*.4,c.fz,V3());if(c.g.dist<130){for(let i=0;i<16*Math.max(.5,Q.fx);i++)flame(p.x+rnd(-.7,.7),p.y+rnd(-.4,.2),p.z+rnd(-.7,.7),rnd(.2,.5),c.v.x*.4+rnd(-1.5,1.5),c.v.z*.4+rnd(-1.5,1.5));flash(p.x,p.y+.6,p.z,9,[1,.55,.2],.35,9)}emit('ignite',{x:p.x,y:p.y,z:p.z,car:c});return true}
+function blaze(c,w,dv,rr,land){
+  if(c.dead||c.fire||c.god||c.type==='armor'||c.p.y<-.3)return;const P=g.pl,me=P.car===c,by=w.src===P,q=cl((dv-13)/30,0,.45)*(rr?1.5:1)*(land?1.15:1)*(me||by?1:.6)+(c.hp<200&&dv>9?.12:0);if(!chance(q))return;
+  const z=rr||land&&chance(.5)?c.z0+.5:c.z1-.7,hard=me?30:18;c.src=by&&!me?P:null;
+  if(dv>hard&&chance(cl(.28+(dv-hard)*.025,0,.6)))after(rnd(.08,.4),()=>{if(!c.gone&&!c.dead&&c.p.y>-.3)c.boom()});else after(rnd(.3,1.7),()=>ignite(c,me?rnd(6,10):rnd(4.8,9.5),z))}
 function assess(c,w){
   const e=w.e,DV=w.dv,dv=DV*(e&&e.by==='car'?1.25:1),G=c.g,Z=w.z||{F:0,B:0,L:0,R:0};w.due=0;w.mx=Math.max(w.mx,dv);if(!e)return;const p=c.loc(e.x,cl(e.y,.3,c.m.H),e.z,V3());if(c.wild||c.traf||c.ai||c.seat[0])void 0;
-  if(e.by==='land'){rollGlass(c,w,dv);if(dv>4)scraps(c,p,dv*.6,0,0);riders(c,w,dv*.7,false,false);return}
+  if(e.by==='land'){rollGlass(c,w,dv);if(dv>4)scraps(c,p,dv*.6,0,0);riders(c,w,dv*.7,false,false);blaze(c,w,dv,0,1);return}
   const FL=zone(c,0,2),FM=zone(c,2,4),FR=zone(c,4,6),F=Math.max(FL,FM,FR),BR=zone(c,15,17),BM=zone(c,17,19),BL=zone(c,19,21),B=Math.max(BL,BM,BR),SR=zone(c,7,14),SL=zone(c,22,29),dF=F-Z.F,dB=B-Z.B,dL=SL-Z.L,dR=SR-Z.R,fr=e.z>c.z1*.5&&dF>=Math.max(dL,dR)*.8,rr=e.z<c.z0*.5&&dB>=Math.max(dL,dR)*.8,side=!fr&&!rr;w.z={F,B,L:SL,R:SR};
   t2.copy(p).sub(c.p).setY(0).normalize();const ox=t2.x,oz=t2.z;scraps(c,p,dv,ox,oz);if(dv>5&&G.dist<90){const n=Math.min(10,dv*.55|0);for(let i=0;i<n;i++)part('dust',p.x,p.y+rnd(.4),p.z,{s:rnd(.2,.5),gs:rnd(1,2),l:rnd(.5,1.2),a:.22,r:.55,G:.53,b:.5,vx:c.v.x*.4+ox*rnd(3)+rnd(-1.5,1.5),vy:rnd(.3,1.6),vz:c.v.z*.4+oz*rnd(3)+rnd(-1.5,1.5)});spark(p.x,p.y,p.z,Math.min(26,dv*1.4|0),c.v.x*.4+ox*3,2,c.v.z*.4+oz*3)}
   if(!c.soft){if(dv>9)for(let i=0;i<6;i++)if(chance(.3))pane(c,i,dv);riders(c,w,DV,fr,side);return}
@@ -45,7 +50,7 @@ function assess(c,w){
   if(F>.22){w.steam=Math.max(w.steam,g.t+rnd(18,46)*cl((F-.12)*2.6,.12,1.2));if(!w.cool&&F>.24)w.cool=g.t+rnd(.3,1)}if(F>.42&&!w.oil&&chance(.6))w.oil=g.t+rnd(.3,2);
   if(F>.22)c.ek=Math.min(c.ek??1,cl(1.12-F*.95,.34,1));if((F>.50&&dF>.15||dv>15&&fr)&&c.eng){c.eng=false;c.stT=-rnd(.5,1.6);emit('stall',c)}if(F>.80||c.hp<=9||F>.52&&dv>13&&c.seat[0]!==g.pl.a)c.kap=1;
   for(let i=0;i<4;i++){const q=c.W[i];if(q.lost)continue;const o=wheelOff(c,i),m=hyp(o[0],o[1]);if(m<.05)continue;const s=i&1?-1:1;q.cb=cl((q.cb||0)-s*(m-(q.om||0))*rnd(.35,.8),-.42,.42);q.toe=cl((q.toe||0)+rnd(-1,1)*(m-(q.om||0))*.42,-.16,.16);const dm=m-(q.om||0);q.om=m;if(!c.burst[i]&&m>.20&&dm>.05&&chance(.55)){c.burst[i]=1;emit('tire',{car:c,i})}if((m>.33&&dv>12&&dm>.12&&chance(.42)||m>.47&&dm>.1&&chance(.75))&&lostW(c)<2){t3.set(Math.cos(c.yaw)*s*rnd(1.5,5)+w.v0[0]*.35,rnd(1,4),-Math.sin(c.yaw)*s*rnd(1.5,5)+w.v0[1]*.35);shed(c,99,{wi:i,v:t3,w:t2.set(rnd(-3,3),rnd(-4,4),rnd(-3,3)),src:w.src});emit('wheeloff',{car:c,i})}}
-  riders(c,w,DV,fr,side);c.crd=1}
+  riders(c,w,DV,fr,side);c.crd=1;blaze(c,w,dv,rr,0)}
 function hinges(c,w,dt){
   const G=c.g,v=Math.abs(c.vf),fw=c.vf;
   if(!w.hL&&!gone(c,0)){const A=w.hA,ae=fw>7?fw*fw*.011*(.12+A*1.5)*Math.cos(A*.85):0;w.hV+=(ae-8.4*Math.cos(A)-w.hV*1.1+(v>9?rnd(-1,1)*v*.55:0))*dt;w.hA+=w.hV*dt;if(w.hA<w.hR){w.hA=w.hR;w.hV=w.hV<-1?-w.hV*.28:0}if(w.hA>1.22){w.hA=1.22;w.hV*=-.2;if(fw>13){w.hT+=dt;if(!w.hc){w.hc=1;if(!(w.gl&1))G.brk(0,false);emit('clank',{x:c.p.x,y:c.p.y+.6,z:c.p.z,v:7,k:'metal',m:17})}if(w.hT>.45||fw>30){shed(c,0,{v:t3.set(-Math.sin(c.yaw)*3,5.5,-Math.cos(c.yaw)*3),w:t2.set(rnd(-4,4),rnd(-3,3),rnd(-4,4))});emit('clank',{x:c.p.x,y:c.p.y+1,z:c.p.z,v:8,k:'metal',m:17})}}}G.put(34,2,Math.max(0,w.hA))}
@@ -69,5 +74,5 @@ export function initWreck(){
   on('items',()=>{for(const c of WK)if(c.wr.bag&&!c.gone)bags(c,c.wr)});
   on('boom',e=>{const c=e.car;if(c&&c.nw===4){const w=wrk(c);WK.add(c);const L=[];for(const k of[0,1,2,3,4,5,6,7])if(!gone(c,k)&&chance(k<2?.9:k<4?.6:.65))L.push(k);for(const k of L)shed(c,k,{v:t3.set(rnd(-5,5),k<2?rnd(8,15):rnd(3,8),rnd(-5,5)),w:t2.set(rnd(-12,12),rnd(-9,9),rnd(-12,12)),src:e.src});if(!c.W.some(q=>q.lost))shed(c,99,{wi:Math.random()*4|0,v:t3.set(rnd(-6,6),rnd(5,10),rnd(-6,6)),w:t2.set(rnd(-9,9),rnd(-9,9),rnd(-9,9)),src:e.src});for(let i=0;i<4;i++)c.burst[i]=1;c.hstk=0;c.alm=0;c.haz=0;w.steam=0}})}
 export function rumble(k,ms){try{for(const p of navigator.getGamepads?.()||[])if(p&&p.vibrationActuator)p.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:k,weakMagnitude:k*.7})}catch(e){}}
-export function repair(c){c.cr.fill(0);c.ctp.fill(0);c.rf.fill(0);c.crd=0;c.g.fix();c.wr=null;WK.delete(c);c.ek=1;c.kap=0;c.lim=0;c.lb=0;c.burst=[0,0,0,0];for(const q of c.W){q.x=q.x0;q.z=q.z0;q.lost=0;q.cb=q.toe=q.om=0}c.hp=1000;c.fire=0;c.dead=false}
+export function repair(c){c.cr.fill(0);c.ctp.fill(0);c.rf.fill(0);c.crd=0;c.g.fix();c.wr=null;WK.delete(c);c.ek=1;c.kap=0;c.lim=0;c.lb=0;c.burst=[0,0,0,0];for(const q of c.W){q.x=q.x0;q.z=q.z0;q.lost=0;q.cb=q.toe=q.om=0}c.hp=1000;c.fire=0;c.fz=undefined;c.dead=false}
 void tmp;void mtype;void wrap;void PI;void q2;void lampAt;

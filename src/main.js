@@ -29,6 +29,9 @@ import {initHud,tickHud,respawn} from './hud.js';
 import {initDebris,tickDebris,deb,clearDebris,counts} from './debris.js';
 import {initWreck,tickWreck,wrk,repair} from './wreck.js';
 import {initReact,tickReact,leave,settle,drift} from './react.js';
+import {initSmash,tickSmash,restoreAll,broken,busG,lamps} from './smash.js';
+import {initRip,tickRip,rips,undo} from './rip.js';
+import {initPanes,tickPanes,windows,smashWin,breach,at,rows} from './panes.js';
 import {MP,openMap,blip,paint} from './map.js';
 import {LD} from './load.js';
 const cv=document.getElementById('c'),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(52,1,.1,4200);
@@ -36,8 +39,8 @@ const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),sp=new THREE.Sphere();
 export const mods=[];
 export async function boot(prog=async()=>{}){
   await prog(.02,'Starting the engine');initGfx(cv,scene,camera);initAuto();addEventListener('resize',()=>resize(innerWidth,innerHeight));initSky();
-  LD.on=b=>prog(.05+.6*Math.min(1,b/LD.tot),'Loading the city, '+Math.round(b/1e6)+' MB',1);await prog(.05,'Loading the city');await Promise.all([loadPeople(),loadCars(),loadItems()]);LD.on=null;await buildWorld(async(p,n)=>prog(.65+p*.2,n));initFx();initDebris();initWreck();initReact();initBlobs();initTraffic();pre.push(prePass,carPass,manPass);
-  const y=C.spots.yardGate;g.pl=new Player(look.teo(),y.x-14,y.z+2.4,-Math.PI/2);g.night=0;env.h=16.6;cam.position.set(y.x,8,y.z);cam.updateMatrixWorld();initNpc();mods.push(tickDebris,tickWreck,tickReact,tickClock,tickNpc,tickFoes,tickPolice,tickPickups,tickRain);initRain();initPolice();initPickups();fill();fillPeds(true);await prog(.86,'Waking the city');for(let i=0;i<3;i++)sim(1/60);await R.compileAsync(scene,cam);await prog(.95,'Almost there');draw(1/60);g.play=true}
+  LD.on=b=>prog(.05+.6*Math.min(1,b/LD.tot),'Loading the city, '+Math.round(b/1e6)+' MB',1);await prog(.05,'Loading the city');await Promise.all([loadPeople(),loadCars(),loadItems()]);LD.on=null;await buildWorld(async(p,n)=>prog(.65+p*.2,n));initFx();initDebris();initWreck();initReact();initSmash();initRip();initPanes();initBlobs();initTraffic();pre.push(prePass,carPass,manPass);
+  const y=C.spots.yardGate;g.pl=new Player(look.teo(),y.x-14,y.z+2.4,-Math.PI/2);g.night=0;env.h=16.6;cam.position.set(y.x,8,y.z);cam.updateMatrixWorld();initNpc();mods.push(tickSmash,tickRip,tickPanes,tickDebris,tickWreck,tickReact,tickClock,tickNpc,tickFoes,tickPolice,tickPickups,tickRain);initRain();initPolice();initPickups();fill();fillPeds(true);await prog(.86,'Waking the city');for(let i=0;i<3;i++)sim(1/60);await R.compileAsync(scene,cam);await prog(.95,'Almost there');draw(1/60);g.play=true}
 let fc=0;
 export function sim(dt){
   g.dt=dt;g.t+=dt;fc++;runTimers();const P=g.pl;P.control(dt);tickTraffic(dt);stepCars(dt);stepRags(dt);for(const h of[...humans])if(!h.gone&&h.tick)h.tick(dt);for(const m of mods)m(dt);P.camera(dt);
@@ -54,7 +57,7 @@ let last=0,rT=0,sT=0,mT=0;const HI=[];
 export function loop(now){requestAnimationFrame(loop);const lazy=g.pause&&ui.open&&now-ui.mv>5000;if(lazy&&now-mT<125)return;mT=now;const iv=now-last;last=now;if(!g.play||g.hold)return;const raw=cl(iv/1000,.001,.08);HI.push(raw);if(HI.length>6)HI.shift();let dt=HI.reduce((a,b)=>a+b,0)/HI.length;rT+=raw;dt=cl(dt+cl((rT-sT-dt)*.1,-dt*.25,dt*.25),.001,.08);sT+=dt;
   const t=performance.now();poll();if(!g.pause){const n=dt>.037?2:1;for(let i=0;i<n;i++){sim(dt/n*g.slow);if(i<n-1)endFrame()}}begin();draw(dt);end();endFrame();if(!lazy)tickAuto(now,performance.now()-t,iv);tickUI(now);tickHud(raw)}
 export const start=()=>{initUI();initHud(ui.root);initInput(cv,onLock);openMenu();requestAnimationFrame(loop)};
-window.__ps={leave,settle,drift,deb,clearDebris,counts,wrk,repair,tickHud,respawn,MP,openMap,blip,paint,Foe,foes,PO,Pilot,H,setHeat,clearHeat,resetPolice,picks,drop,clk,weather,setTime,peds,N,A,TA,g,Q,U,env,get C(){return C},C_,get cam(){return cam},get R(){return R},M,K,inp,humans,actors,carG,T,THREE,V3,Car,look,setQ:o=>setQ(o,innerWidth,innerHeight),sim,draw,DEF,size,on,emit,
+window.__ps={windows,smashWin,breach,wallAt:at,rows,rips,undo,restoreAll,broken,busG,lamps,leave,settle,drift,deb,clearDebris,counts,wrk,repair,tickHud,respawn,MP,openMap,blip,paint,Foe,foes,PO,Pilot,H,setHeat,clearHeat,resetPolice,picks,drop,clk,weather,setTime,peds,N,A,TA,g,Q,U,env,get C(){return C},C_,get cam(){return cam},get R(){return R},M,K,inp,humans,actors,carG,T,THREE,V3,Car,look,setQ:o=>setQ(o,innerWidth,innerHeight),sim,draw,DEF,size,on,emit,
   run(s,dt=1/60){for(let t=0;t<s;t+=dt){sim(dt);endFrame()}draw(dt);return g.t},
   bad:()=>R.info.programs.filter(p=>p.diagnostics&&!p.diagnostics.runnable).map(p=>(p.diagnostics.fragmentShader.log+p.diagnostics.vertexShader.log).slice(0,300)),
   low:()=>setQ({msaa:0,sh:1024,taps:4,ao:0,ssr:0,bloom:1,mblur:0,env:8,dist:.55,scale:1},innerWidth,innerHeight),full:()=>setQ({msaa:0,sh:2048,taps:8,ao:1,ssr:1,bloom:1,mblur:1,env:2,dist:1,scale:1},innerWidth,innerHeight),

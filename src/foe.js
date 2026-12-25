@@ -21,7 +21,7 @@ export class Foe extends Human{
   hurt(dm,o={}){if(this.dead||this.gone||this.god)return;const s=o.src;super.hurt(dm,o);if(this.dead)return;this.hitT=g.t;if(s&&s!==this&&hostile(this,s)&&this.st!=='script'){this.tg=s;this.lk={x:s.x,z:s.z,y:s.y};this.sT=Math.max(this.sT,g.t-.5);if(this.st!=='fight')alert(this,s,1);else if(this.goal&&this.goal.k!=='cover'&&chance(.6))this.gT=0;if(dm>12){this.bT=Math.max(this.bT,g.t+rnd(.25,.6));this.bu=0}}}
   die(o={}){if(this.dead)return;const w=this.gunk,p=this.a.pos;super.die(o);if(!this.car&&!this.nodrop)after(.05,()=>emit('drop',{h:this,k:w,x:p.x,z:p.z,y:p.y}));for(const f of foes)if(f!==this&&f.team===this.team&&f.st==='post'&&hyp(f.x-this.x,f.z-this.z)<22&&canSee(f,this))alert(f,o.src||g.pl,0)}
   tick(dt){const a=this.a;if(this.tkE&&g.t>this.tkE){this.tkE=0;a.talk=null}if(this.shutD)shutDoor(this,dt);
-    if(this.ent){if(a.rag||this.dead)this.ent=null;else{board(this,dt);return}}
+    if(this.ent){if(a.rag||this.dead){this.ent=null;a.mo=null}else{board(this,dt);return}}
     if(this.rolT>0){this.rolT-=dt;if(this.ri)rollIn(this,dt);if(this.rolT<=0&&this.rolA){const s=a.takeSnap(a.yaw);s.T=.24;this.rolA.die=1;this.rolA=null}}
     if(!this.base(dt)){this.wasDown=1;a.aim=0;if(this.car&&!this.dead)inCar(this,dt);return}
     if(this.wasDown){this.wasDown=0;a.ftk=null;if(this.st!=='script'){hold(this,this.st==='post'&&this.up0===0?'fist':this.gunk);this.gT=0}if(this.hp<this.max*.3)a.limp=1}
