@@ -11,6 +11,7 @@ import {nearRoad,inView,lanePt,mE,mS,remove} from './traffic.js';
 import {peds,say,gaze} from './npc.js';
 import {WP,hold} from './weapons.js';
 import {flash} from './fx.js';
+import {stuck} from './wreck.js';
 import {g,on,emit,cl,lerp,hyp,PI,rnd,pick,wrap,damp,chance,after} from './g.js';
 export const H={lvl:0,pts:0,state:'none',lkp:{x:0,z:0,y:0},R:50,T:20,t:0,seen:-99,max:5,off:0,armed:0,cool:0,kills:0,units:[],heli:null,sees:0,why:'',tot:0};
 const TH=[0,10,42,100,200,340],o1={},pend=[];
@@ -46,7 +47,7 @@ function arrestAI(h,dt){const P=g.pl,a=h.a,p=a.pos,d=hyp(P.x-p.x,P.z-p.z),f=Math
   if(d>6.5||!see){a.aim=0;hunt(h,dt,see&&sp<1?3.6:5.3);h.cf=0;return}
   if(cov||P.a.rag){a.aim=1;aimP(h,P,dt);if(d>4)goTo(h,dt,P.x,P.z,2.4,f);else h.walk(dt,0,0,f);if(!P.a.rag)return}else a.aim=0;
   if(d>1.05)h.walk(dt,Math.sin(f)*(d>2.4?4.2:2),Math.cos(f)*(d>2.4?4.2:2),d<3?f:undefined);else h.walk(dt,0,0,f);if(d<1.55&&(sp<1.4||P.a.rag)){h.cf=(h.cf||0)+dt;if(!h.cp){h.cp=1;a.play('interact',{rate:1.2,up:1})}if(h.cf>(P.a.rag?.7:1.0)){H.off=1;emit('busted',{h})}}else{h.cf=Math.max(0,(h.cf||0)-dt*.6);h.cp=0}}
-const drivable=c=>!c.dead&&!c.fire&&c.hp>90&&c.g.mat.elements[5]>.5&&c.sink<.5&&!(c.burst[0]+c.burst[1]+c.burst[2]+c.burst[3]>2);
+const drivable=c=>!stuck(c)&&!c.dead&&!c.fire&&c.hp>90&&c.g.mat.elements[5]>.5&&c.sink<.5&&!(c.burst[0]+c.burst[1]+c.burst[2]+c.burst[3]>2);
 function tickUnit(u,dt){const c=u.c,P=g.pl,L=alive(u);u.t+=dt;if(!L.length){if(!u.dt0)u.dt0=g.t;if(u.p)u.p.end();c.siren=c.dead?0:c.siren;if(g.t-u.dt0>40||hyp(c.p.x-P.x,c.p.z-P.z)>150&&!inView(c.p.x,1,c.p.z,4))dropUnit(u);return}
   const inn=L.filter(f=>f.car===c),pv=P.car?P.car.v:P.v,ps=hyp(pv.x,pv.z),d=hyp(c.p.x-P.x,c.p.z-P.z),bye=u.bye;
   if(bye){c.siren=0;if(d>120&&!inView(c.p.x,1,c.p.z,4)||d>210){dropUnit(u);return}if(inn.length===L.length||!drivable(c)&&!L.length){if(u.st!=='leave'){u.st='leave';const a=rnd(6.28);u.p.go(c.p.x+Math.sin(a)*260,c.p.z+Math.cos(a)*260,{v:11,law:1,cb:()=>{u.st='x'}})}u.p.tick(dt);return}for(const f of L)if(!f.car&&!f.ent&&!f.a.rag){if(drivable(c)&&c!==P.car&&hyp(f.x-c.p.x,f.z-c.p.z)<45){f.a.aim=0;f.a.crouch=0;setScript(f,(h,q)=>h.stand(q));getIn(f,c,seatFor(u,f))}else if(f.st==='fight'){f.st='post';f.home={x:f.x,z:f.z,yaw:f.a.yaw}}}if(L.every(f=>f.a.dist>90&&!f.a.vis))dropUnit(u);return}

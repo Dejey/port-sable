@@ -19,7 +19,7 @@ export function begin(){if(!ext||act)return;if(qs.length>4){if(++stk>40){for(con
 export function end(){if(!act)return;gl.endQuery(ext.TIME_ELAPSED_EXT);qs.push(act);act=null;if(stk>40)return;while(qs.length&&gl.getQueryParameter(qs[0],gl.QUERY_RESULT_AVAILABLE)){stk=0;const q=qs.shift(),t=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;free.push(q);if(!gl.getParameter(ext.GPU_DISJOINT_EXT)&&t>.05&&t<400){if(warm>0)warm--;else acc.push(t)}}}
 const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0};
 export function tickAuto(now,cpu,iv){
-  A.cpu=A.cpu*.95+cpu*.05;ft.push(iv);if(ft.length>90)ft.shift();if(now-tl<700)return;tl=now;const f=med(ft);A.hz=f?1000/f:0;let g=acc.length>5?med(acc):0;if(!g&&(!ext||++dry>3))g=Math.max(1,f>1080/A.fps?f*.95:f*.6);if(!g)return;if(acc.length>5)dry=0;A.gpu=g;acc.length=0;
+  A.cpu=A.cpu*.95+cpu*.05;if(iv>700&&!(acc.length&&med(acc)>300)){ft.length=0;acc.length=0;dry=0;tl=now+900;hold=Math.max(hold,now+1500);return}ft.push(iv);if(ft.length>90)ft.shift();if(now-tl<700)return;tl=now;const f=med(ft);A.hz=f?1000/f:0;let g=acc.length>5?med(acc):0;if(!g&&(!ext||++dry>3))g=Math.max(1,f>1080/A.fps?f*.95:f*.6);if(!g)return;if(acc.length>5)dry=0;A.gpu=g;acc.length=0;
   if(A.scale!=='auto'&&A.lvl!=='auto')return;const B=1000/A.fps*.88;
   if(now<hold)return;
   if(g>B*1.04){bad++;if(bad<2&&g<B*1.6)return;bad=0;up=0;const k=Math.sqrt(Math.max(.12,(B*.94-g*FX)/(g*(1-FX))));let s=A.scale==='auto'?snap(Math.max(min,A.sc*Math.min(.97,k))):A.scale;

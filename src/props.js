@@ -12,7 +12,7 @@ const FS=`int mb=int(vC.a+.5),ty=mb&15;s.alb=vC.rgb;s.ro=float(mb>>4)/15.;s.ao=.
  else if(ty==2){s.em=vC.rgb*vT.rgb*6.*vT.w;}
  else if(ty==3){s.em=vC.rgb*vT.rgb*vT.w*mix(.0,9.,uNight);s.ro=.2;}
  else if(ty==6){s.coat=1.;s.ro=.08;}
- else if(ty==7){float r=smoothstep(.46,.66,nz*.6+texture(uNz,vP.zy*1.1+vP.x).r*.5);s.alb=mix(s.alb*vT.rgb,vec3(.16,.066,.03),r*.85);s.ro=mix(s.ro,.92,r);s.me=(1.-r)*.25;}
+ else if(ty==7){float q7=texture(uNz,vec2(vP.z*.37+vP.x*.29,vP.y*.33+vT.r*3.)).r*.55+texture(uNz,vec2((vP.z+vP.x)*2.1,vP.y*.31)).r*.45,h7=vP.y/2.6,r=smoothstep(.645,.74,q7+.055*smoothstep(.16,.0,h7)+.03*smoothstep(.9,1.,h7));s.alb=mix(s.alb*vT.rgb*mix(.78,1.1,texture(uNz,vec2((vP.z+vP.x)*.19,vP.y*.07+.3)).r),vec3(.13,.056,.028),r*.85);s.ro=mix(s.ro,.92,r);s.me=(1.-r)*.25;}
  else if(ty==8){float me=vC.r<.5?0.:vC.g>.2?1.:2.;float on=1.-step(.5,abs(vT.w-me));s.alb=vC.rgb*.05;s.em=vC.rgb*on*mix(7.,5.,uNight);s.ro=.12;s.coat=1.;}
  else if(ty==9){bool wk=vT.w>1.5;vec2 q=vP.zy;s.alb=vec3(.02);s.em=(wk?vec3(.9,.95,1.):vC.rgb)*mix(2.6,2.,uNight)*step(length(vec2(q.x,(q.y-2.55)*.8)),wk?.075:.085);s.ro=.2;}
  else if(ty==10){if(ign(gl_FragCoord.xy)>.42)discard;s.alb=vC.rgb*.04;s.ro=.05;s.spec=2.;}
