@@ -14,7 +14,7 @@ const CSS=`#ui{position:fixed;inset:0;font-family:Bahnschrift,"DIN Alternate","B
 #mn .ky{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;font-size:15px;color:#cfccc2;width:min(520px,92vw)}#mn .ky b{color:#efe9dc;font-weight:600}
 #fps{position:absolute;right:12px;top:10px;font-size:14px;color:#efe9dc;text-shadow:0 1px 2px #000,0 0 3px #000;font-variant-numeric:tabular-nums;white-space:pre}`;
 const E=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;p&&p.appendChild(e);return e};
-let root,mn,fps,rows=[],go,tag,nt,started=false,ftk=0;export const ui={get open(){return mn&&mn.classList.contains('on')},root:null};
+let root,mn,fps,rows=[],go,tag,nt,started=false,ftk=0;export const ui={get open(){return mn&&mn.classList.contains('on')},root:null,mv:0};
 const SC=['auto',1,.9,.8,.72,.65,.58,.52,.46,.41,.36],LV=['auto','low','medium','high','ultra'],FP=[30,45,60,90,120,144];
 const step=(L,v,d)=>L[(Math.max(0,L.indexOf(v))+d+L.length)%L.length],cap=s=>s[0].toUpperCase()+s.slice(1);
 const OPT=[
@@ -29,11 +29,12 @@ const KY=[['W A S D','Move'],['Shift','Sprint'],['Space','Jump, vault, climb'],[
 const paint=()=>rows.forEach(r=>r.v.textContent=r.o[1]());
 export function initUI(){
   try{Object.assign(S,JSON.parse(localStorage.getItem('portsable.input')||'{}'))}catch(e){}
+  for(const e of['mousemove','mousedown','keydown'])addEventListener(e,()=>{ui.mv=performance.now()});ui.mv=performance.now()+4000;
   E('style',null,document.head,CSS);root=ui.root=E('div',null,document.body);root.id='ui';fps=E('div',null,root);fps.id='fps';mn=E('div',null,root);mn.id='mn';const n=E('div','in',mn),h=E('h1',null,n,'PORT');E('b',null,h,'SABLE');tag=E('p','tag',n,'Everybody owes somebody.');
   go=E('button','go',n,'Play');go.onclick=()=>resume();
   for(const o of OPT){const r=E('div','rw',n);E('span',null,r,o[0]);const s=E('div','st',r),a=E('button',null,s,'\u2039'),v=E('i',null,s),b=E('button',null,s,'\u203a');a.setAttribute('aria-label',o[0]+' down');b.setAttribute('aria-label',o[0]+' up');a.onclick=()=>{o[2](-1);paint()};b.onclick=()=>{o[2](1);paint()};r.onmouseenter=()=>{nt.textContent=o[3]};rows.push({v,o})}
   nt=E('p','nt',n,'Hover a setting to see what it does.');const k=E('div','ky',n);for(const[a,b]of KY){E('b',null,k,a);E('span',null,k,b)}paint()}
-export function openMenu(){if(!mn||ui.open)return;go.textContent=started?'Resume':'Play';mn.classList.add('on');g.pause=1;inp.ui=1;paint()}
+export function openMenu(){if(!mn||ui.open)return;go.textContent=started?'Resume':'Play';mn.classList.add('on');g.pause=1;inp.ui=1;ui.mv=performance.now();paint()}
 export function resume(){started=true;inp.ui=0;lock();closeMenu()}
 export function closeMenu(){mn.classList.remove('on');g.pause=0;inp.ui=0}
 export function onLock(o){if(o){started=true;closeMenu()}else if(!g.map)openMenu()}
